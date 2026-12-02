@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/machines/
+public/registry.json
+dist/

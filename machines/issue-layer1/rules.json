@@ -1,0 +1,58 @@
+{
+  "about": "Idea 24 spike: layer 1 of the story machine (one branch's PR set, a single issue) declared as States, Rules and Actions over named facts (facts.jq). Rules are evaluated in order by eval.jq (or the generated XState machine); a condition is a fact name, or all/any/not over conditions, or {layer, is}; three-valued (Kleene): a condition that is unknown stops the list with state unknown. Two lists: l1 (the lifecycle) and top (the precedence over it: unknown > stopped > done-not-merged > conflict > l1), top may read l1's result.",
+  "version": 1,
+  "states": [
+    {"id": "ready",       "exit": 0, "entry": ["announce"]},
+    {"id": "in-progress", "exit": 0, "entry": ["announce"]},
+    {"id": "in-review",   "exit": 0, "entry": ["announce"]},
+    {"id": "approved",    "exit": 0, "entry": ["announce"]},
+    {"id": "merging",     "exit": 0, "entry": ["announce"]},
+    {"id": "landing",     "exit": 0, "entry": ["announce"]},
+    {"id": "merged",      "exit": 0, "entry": ["announce"]},
+    {"id": "conflict",    "exit": 0, "entry": ["announce"]},
+    {"id": "stopped",     "exit": 5, "entry": ["announce"]},
+    {"id": "unknown",     "exit": 4, "entry": []}
+  ],
+  "actions": [
+    {"id": "cut",     "owner": "plugin", "policy": "script, idempotent (repos.sh advance)"},
+    {"id": "execute", "owner": "app",    "policy": "start the executor run once per head (idempotency key: key+state+head)"},
+    {"id": "review",  "owner": "app",    "policy": "start the reviewer run once per head"},
+    {"id": "merge",   "owner": "app",    "policy": "the user's: notify once per head; never automatic"},
+    {"id": "land",    "owner": "plugin", "policy": "script, idempotent (repos.sh land KEY)"},
+    {"id": "resolve", "owner": "app",    "policy": "start the resolver once per conflict"},
+    {"id": "decide",  "owner": "app",    "policy": "the user's: a card, once per code"},
+    {"id": "retry",   "owner": "plugin", "policy": "read again; never writes"},
+    {"id": "-",       "owner": "-",      "policy": "nothing to do"}
+  ],
+  "layers": [
+    {"id": "l1", "rules": [
+      {"id": "ready",            "target": "ready",       "when": {"all": ["set.no_pr", {"not": "set.has_branch"}]}, "action": "cut",     "who": "script", "reason": "ready_single"},
+      {"id": "no-pr",            "target": "in-progress", "when": "set.no_pr",                                     "action": "execute", "who": "model",  "reason": "no_pr"},
+      {"id": "half-merged-root", "target": "stopped",     "when": {"all": ["mem.any", "mem.all_merged", {"not": "set.landed"}, {"not": "root.open"}, "root.merged"]}, "action": "decide", "who": "user", "code": "half-merged", "reason": "half_merged_root"},
+      {"id": "landing",          "target": "landing",     "when": {"all": ["mem.any", "mem.all_merged", {"any": [{"all": [{"not": "set.landed"}, {"any": [{"not": "set.staged"}, {"not": "root.open"}]}]}, "set.reland"]}]}, "action": "land", "who": "script", "reason": "landing"},
+      {"id": "commits-no-pr",    "target": "stopped",     "when": "set.bare",                                      "action": "decide",  "who": "user",   "code": "commits-no-pr", "reason": "commits_no_pr"},
+      {"id": "merged-ready",     "target": "merged",      "when": {"all": ["set.all_merged", "set.landed", {"not": "issue.done"}]}, "reason": "merged_ready", "notice": "ready-for-done"},
+      {"id": "merged",           "target": "merged",      "when": {"all": ["set.all_merged", "set.landed"]},       "reason": "merged"},
+      {"id": "merged-changes",   "target": "in-progress", "when": {"all": ["set.any_merged", "review.any_failure"]}, "action": "execute", "who": "model", "reason": "merged_changes"},
+      {"id": "merging-red",      "target": "merging",     "when": {"all": ["set.any_merged", "review.all_success", "ci.red"]}, "action": "execute", "who": "model", "reason": "merging"},
+      {"id": "merging",          "target": "merging",     "when": {"all": ["set.any_merged", "review.all_success"]}, "action": "merge", "who": "user", "reason": "merging"},
+      {"id": "half-merged-moved","target": "stopped",     "when": "set.any_merged",                                "action": "decide",  "who": "user",   "code": "half-merged", "reason": "half_merged_moved"},
+      {"id": "changes",          "target": "in-progress", "when": "review.any_failure",                            "action": "execute", "who": "model",  "reason": "changes"},
+      {"id": "approved-red",     "target": "in-progress", "when": {"all": ["review.all_success", "ci.red"]},       "action": "execute", "who": "model",  "reason": "approved_red"},
+      {"id": "approved",         "target": "approved",    "when": "review.all_success",                            "action": "merge",   "who": "user",   "reason": "approved"},
+      {"id": "in-review",        "target": "in-review",   "when": true,                                            "action": "review",  "who": "model",  "reason": "in_review"}
+    ]},
+    {"id": "top", "rules": [
+      {"id": "unknown",          "target": "unknown",     "when": {"not": "read.complete"},                        "action": "retry",   "who": "-",      "reason": "unknown"},
+      {"id": "stop-view",        "target": "stopped",     "when": "stop.view",                                     "action": "decide",  "who": "user",   "code": "$stop_code", "reason": "stop"},
+      {"id": "l1-stopped",       "use": "l1",             "when": {"layer": "l1", "is": "stopped"}},
+      {"id": "done-not-merged",  "target": "stopped",     "when": {"all": ["issue.done", {"not": {"layer": "l1", "is": "merged"}}, {"not": "set.any_open"}, {"not": "set.any_merged"}]}, "action": "decide", "who": "user", "code": "done-not-merged", "reason": "done_not_merged"},
+      {"id": "conflict",         "target": "conflict",    "when": {"all": ["conflict.any", {"any": [{"layer": "l1", "is": "in-progress"}, {"layer": "l1", "is": "in-review"}, {"layer": "l1", "is": "approved"}]}]}, "action": "resolve", "who": "model", "from": "$l1.state", "reason": "conflict"},
+      {"id": "l1",               "use": "l1",             "when": true}
+    ]}
+  ],
+  "annotations": [
+    {"id": "done-early", "when": {"all": ["issue.done", "set.any_merged"]}, "unless_state": ["merged", "unknown"], "append_reason": "done_early"}
+  ],
+  "result": "top"
+}

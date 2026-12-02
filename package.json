@@ -1,0 +1,17 @@
+{
+  "name": "settle",
+  "private": true,
+  "type": "module",
+  "description": "Settle: declared state machines for jira-sdlc (ordered rules over named facts), their JS engine, the XState and SCXML generators, the agreement test, and a simulator.",
+  "scripts": {
+    "cases": "node engine/cases.mjs",
+    "agree": "node engine/agree.mjs",
+    "xstate": "node engine/gen-xstate.mjs",
+    "scxml": "node engine/gen-scxml.mjs",
+    "sim": "npm --prefix sim run dev",
+    "check": "node engine/agree.mjs && node engine/agree.mjs --gate off && node engine/gen-xstate.mjs && node engine/gen-scxml.mjs"
+  },
+  "dependencies": {
+    "xstate": "5.32.3"
+  }
+}

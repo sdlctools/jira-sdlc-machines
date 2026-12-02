@@ -1,0 +1,12 @@
+{
+  "id": "issue-layer1",
+  "title": "Issue lifecycle (layer 1: one branch's PR set)",
+  "about": "The story machine's layer 1 (stories-spec §6), declared: rules.json over the named facts facts.jq makes from collect.sh's facts; eval.jq is the plugin's evaluator. A copy from the idea-24 spike (jira-sdlc-plugin branch spike/idea24-declared-machine) until the conversion issue moves the definition into the plugin; then this manifest points there.",
+  "rules": "rules.json",
+  "factsJq": "facts.jq",
+  "evalJq": "eval.jq",
+  "kinds": ["single"],
+  "fixtures": "${PLUGIN}/scripts/fixtures/machine/decide.json",
+  "reference": "${PLUGIN}/plugins/jira-sdlc/skills/_shared/scripts/posix/machine/decide.jq",
+  "traces": "traces"
+}

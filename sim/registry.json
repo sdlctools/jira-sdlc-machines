@@ -1,0 +1,4 @@
+{
+  "about": "The machines Settle shows: each a folder under ../machines with its machine.json, rules.json, cases.json (engine/cases.mjs) and traces/. A new machine is a new entry, not new code.",
+  "machines": ["../machines/issue-layer1"]
+}
