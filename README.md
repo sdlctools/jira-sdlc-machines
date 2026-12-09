@@ -48,3 +48,9 @@ Pinned: `xstate` 5.32.3 (v6 is in beta; v5 snapshots don't load in v6). Nothing 
   features, layer 2): identical to the plugin's `decide.jq`; 1,260 settle checks, 0 failed.
 - Next: layer 2 (a story's own rules over its features' layer-1 states; features as spawned actors), the per-repo
   stops as their own rule list, and the definitions moving into the plugin (then `machine.json` points there).
+
+## License
+
+[Apache License 2.0](LICENSE) (SPDX `Apache-2.0`), covering the whole repo; see also [NOTICE](NOTICE).
+
+Copyright 2026 The sdlctools authors
