@@ -1,6 +1,7 @@
 {
   "name": "settle",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Settle: declared state machines for jira-sdlc (ordered rules over named facts), their JS engine, the XState and SCXML generators, the agreement test, and a simulator.",
   "scripts": {

@@ -1,6 +1,7 @@
 {
   "name": "settle-sim",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "Settle's simulator: any declared machine (rules.json + named facts + the generated XState config) in the browser. Local only.",
   "scripts": {
